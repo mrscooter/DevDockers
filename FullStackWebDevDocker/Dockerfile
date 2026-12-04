@@ -102,8 +102,8 @@ USER root
 # extras apt: leaf packages no layer above needs while building - editors, CLI tools.
 # New packages go here by default: editing this list rebuilds only the cheap layers below.
 # gcc/g++ + python3-dev only so uv can build Python packages that ship no wheel for the
-# system Python; no C/C++ dev tooling beyond that. sox + its Pulse driver: mic capture
-# for Claude Code /voice, through the host audio socket compose.yaml mounts.
+# system Python; no C/C++ dev tooling beyond that. sox + its Pulse driver: so that the
+# host machine's mic is accessible to the voice mode of apps.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         wget make tree jq xclip iproute2 openssh-client \
         vim nano bat micro less \

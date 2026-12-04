@@ -129,7 +129,6 @@ Claude can use the SSH keys loaded in the host agent, e.g. for `git push`. This 
 | Problem | Fix |
 |---------|-----|
 | GUI window doesn't appear | Check `echo $DISPLAY` on the host and that you are in a graphical session (Wayland needs XWayland), then re-run `./xhost-setup.sh`. Error looks like `cannot open display`. |
-| `/voice`: `SoX couldn't open` a microphone | Inside: `echo $PULSE_SERVER` and `ls -l /run/host-pulse/native`. Missing socket: the host has no Pulse server running (`ls $XDG_RUNTIME_DIR/pulse` on the host), or the container predates the mount (`./up.sh`). Test with `rec -c1 /tmp/t.wav trim 0 2`. |
 | Startup / mount fails | A required `.env` var is unset - check `docker compose config`. |
 | `Permission denied` in `~/fast_share` | The host dir must exist before the first start and be owned by `USER_ID:GROUP_ID`. |
 | `git push` over SSH: `permission denied (publickey)` | `ssh-add -l` inside lists the loaded keys. None / `Error connecting to agent`: no key with its `.pub` in `~/.ssh/<CONTAINER_NAME>/`, or no shell opened via `./zsh-into-docker-container.sh` since the last reboot. Key listed: its public key is not registered on the remote. |

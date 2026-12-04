@@ -20,8 +20,7 @@ services:
       - DEV_NAME=${DEV_NAME:?set DEV_NAME in .env - your git identity, see .env.example}
       - DEV_EMAIL=${DEV_EMAIL:?set DEV_EMAIL in .env - your git identity, see .env.example}
       - SSH_AUTH_SOCK=/run/host-ssh-agent/agent.sock
-      # Host audio (PipeWire-Pulse / PulseAudio) through its socket, for mic input
-      # (Claude Code /voice via SoX) and sound output.
+      # Host audio, e.g. for Claude Code /voice.
       - PULSE_SERVER=unix:/run/host-pulse/native
       # Shared Postgres CONNECTION params only (must match the ../shared-db project).
       # Deliberately no PGDATABASE: the database is never ambient, so nothing connects
@@ -36,8 +35,6 @@ services:
     shm_size: 256m
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
-      # Host's Pulse socket dir, not the socket, so a restarted audio server's new
-      # socket shows up.
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/pulse:/run/host-pulse
       - devuser-home:/home/devuser
       # Socket dir of this container's host-side ssh-agent, started by

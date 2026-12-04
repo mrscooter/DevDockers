@@ -143,8 +143,7 @@ USER root
 # New packages go here by default: editing this list rebuilds only the cheap layers below.
 # Second group: GUI libs that VS Code (Electron) and JetBrains IDEs (JBR AWT + JCEF) need
 # when the user installs them by hand into the home volume. Third group: sox + its Pulse
-# driver, mic capture for Claude Code /voice through the host audio socket compose.yaml
-# mounts.
+# driver, so that the host machine's mic is accessible to the voice mode of apps.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         wget tree jq xclip iproute2 openssh-client \
         vim nano bat micro less \

@@ -241,7 +241,6 @@ Each copy gets its own `.env` and `devuser-home` volume (so its own Playwright b
 | Problem | Fix |
 |---------|-----|
 | GUI window doesn't appear | `./up.sh` grants X access for you; if it still won't open you likely have no reachable display. Check `echo $DISPLAY` is set and you're in a graphical session (Wayland needs XWayland), then re-run `./xhost-setup.sh`. Error looks like `Can't connect to X11 window server`. |
-| `/voice`: `SoX couldn't open` a microphone | Inside: `echo $PULSE_SERVER` and `ls -l /run/host-pulse/native`. Missing socket: the host has no Pulse server running (`ls $XDG_RUNTIME_DIR/pulse` on the host), or the container predates the mount (`./up.sh`). Test with `rec -c1 /tmp/t.wav trim 0 2`. |
 | `psql` / app can't reach the DB | Is `../shared-db` Up (healthy)? Do `POSTGRES_USER`/`POSTGRES_PASSWORD`/`PG_HOST_PORT` match `../shared-db/.env`? There's no ambient DB - are you naming one (`psql -d <db>`)? Does it exist (`createdb <db>`)? |
 | Permission denied on Mode B code | `USER_ID`/`GROUP_ID` in `.env` must match host `id -u`/`id -g`. |
 | Startup / mount fails | A required `.env` var is unset - check `docker compose config`. |
