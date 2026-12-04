@@ -9,6 +9,7 @@ A throwaway, containerized Linux box for **Python and C/C++ experiments**. No ID
 | C/C++ tooling | CMake 4.2, Ninja, Meson, Autotools, pkg-config, ccache, mold, gdb, valgrind, strace, ltrace, cppcheck, bear, doxygen + graphviz; conan and vcpkg per user (see [Compilers](#compilers)) |
 | Python | Python 3.14 (+ venv, dev headers; `python` = `python3`), `uv` |
 | GUI | X11 forwarding and the GUI libs VS Code and JetBrains IDEs need, for apps you install into your home (none preinstalled) |
+| Audio | host mic and speakers via the host's PipeWire-Pulse / PulseAudio socket; `sox` for Claude Code `/voice` |
 | Shell / tools | zsh + Oh My Zsh, Claude Code CLI, git, gh, vim/nano/micro/bat, jq, tree, xclip |
 
 ---
@@ -104,6 +105,7 @@ Claude can use the SSH keys loaded in the host agent, e.g. for `git push`. This 
 - **Only `fast_share`** is shared with the host filesystem, plus two sockets: X11 (below) and the host ssh-agent (see "SSH keys"). Everything else lives in the image or the `devuser-home` named volume.
 - **Bridge network, no published ports** - outbound traffic is NATed through the host, so the container reaches whatever the host reaches: the internet, the LAN, VPN / mesh peers (Tailscale, NetBird, ...), and host services listening on `0.0.0.0` (via the bridge gateway IP). Only services bound to the host's `127.0.0.1` are unreachable. The other direction is open too: on Linux the host can connect to the container's IP directly. For a stable address, add a `ports:` entry to `compose.yaml` (e.g. `- "127.0.0.1:8000:8000"`), make the server inside listen on `0.0.0.0`, and re-run `./up.sh`.
 - **X11** - the host's `/tmp/.X11-unix` socket is mounted and `./up.sh` grants X access to your host UID (`xhost +SI:localuser:<you>`), which the container runs as, so GUI apps open windows on the host display. Accepted risk: X11 does not isolate clients from each other, so any process in the container, Claude included, can read the host clipboard, and capture and send keystrokes to every X11 / XWayland window on the host (e.g. JetBrains IDEs, which run on XWayland by default). Wayland-native host apps are exposed only through the clipboard. The grant lasts until the X server exits (logout); revoke earlier with `xhost -SI:localuser:$USER`. Chromium / Electron-based apps you install need `--no-sandbox`: Chromium's own sandbox needs namespace syscalls that Docker's default seccomp profile blocks, and allowing them would weaken the whole container.
+- **Audio** - the host's Pulse socket dir (`$XDG_RUNTIME_DIR/pulse`, served by PipeWire-Pulse on current Ubuntu) is mounted at `/run/host-pulse` and `PULSE_SERVER` points at it, so `sox`/`rec` (Claude Code `/voice`) and other Pulse clients use the host mic and speakers. Accepted risk: any process in the container, Claude included, can record the mic at any time, not only during `/voice`. To opt out, drop the mount from `compose.yaml`.
 
 ## How it is wired
 
@@ -127,6 +129,7 @@ Claude can use the SSH keys loaded in the host agent, e.g. for `git push`. This 
 | Problem | Fix |
 |---------|-----|
 | GUI window doesn't appear | Check `echo $DISPLAY` on the host and that you are in a graphical session (Wayland needs XWayland), then re-run `./xhost-setup.sh`. Error looks like `cannot open display`. |
+| `/voice`: `SoX couldn't open` a microphone | Inside: `echo $PULSE_SERVER` and `ls -l /run/host-pulse/native`. Missing socket: the host has no Pulse server running (`ls $XDG_RUNTIME_DIR/pulse` on the host), or the container predates the mount (`./up.sh`). Test with `rec -c1 /tmp/t.wav trim 0 2`. |
 | Startup / mount fails | A required `.env` var is unset - check `docker compose config`. |
 | `Permission denied` in `~/fast_share` | The host dir must exist before the first start and be owned by `USER_ID:GROUP_ID`. |
 | `git push` over SSH: `permission denied (publickey)` | `ssh-add -l` inside lists the loaded keys. None / `Error connecting to agent`: no key with its `.pub` in `~/.ssh/<CONTAINER_NAME>/`, or no shell opened via `./zsh-into-docker-container.sh` since the last reboot. Key listed: its public key is not registered on the remote. |
