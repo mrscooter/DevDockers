@@ -22,6 +22,7 @@ The image ships runtimes, not your app. Your project's own dependencies arrive w
 | Frontend | Node.js 24 + npm, Playwright browser OS libs (browsers per project) |
 | DB client | `psql` / `pg_dump` (postgresql-client-16) |
 | GUI | X11 forwarding and the GUI libs VS Code and JetBrains IDEs need, for apps you install into your home (none preinstalled) |
+| Audio | host mic and speakers via the host's PipeWire-Pulse / PulseAudio socket; `sox` for Claude Code `/voice` |
 | Shell / tools | zsh + Oh My Zsh, Claude Code CLI, git, gh, make, vim/nano/micro/bat, jq, tree, xclip |
 
 ---
@@ -222,6 +223,7 @@ Each copy gets its own `.env` and `devuser-home` volume (so its own Playwright b
 - **Claude** has its own container-local login and config (not the host's) - see [Claude integration](#claude-integration).
 - **SSH keys** never enter the container: it uses a per-container host-side ssh-agent through a mounted socket - see [SSH keys](#ssh-keys).
 - **X11** - the host's `/tmp/.X11-unix` socket is mounted and `./up.sh` grants X access to your host UID (`xhost +SI:localuser:<you>`), which the container runs as, so GUI apps you install open windows on the host display. Accepted risk: X11 does not isolate clients from each other, so any process in the container, Claude included, can read the host clipboard, and capture and send keystrokes to every X11 / XWayland window on the host (e.g. JetBrains IDEs, which run on XWayland by default). Wayland-native host apps are exposed only through the clipboard. The grant lasts until the X server exits (logout); revoke earlier with `xhost -SI:localuser:$USER`. Chromium / Electron-based apps you install (e.g. VS Code) need `--no-sandbox`: Chromium's own sandbox needs namespace syscalls that Docker's default seccomp profile blocks, and allowing them would weaken the whole container.
+- **Audio** - the host's Pulse socket dir (`$XDG_RUNTIME_DIR/pulse`, served by PipeWire-Pulse on current Ubuntu) is mounted at `/run/host-pulse` and `PULSE_SERVER` points at it, so `sox`/`rec` (Claude Code `/voice`) and other Pulse clients use the host mic and speakers. Accepted risk: any process in the container, Claude included, can record the mic at any time, not only during `/voice`. To opt out, drop the mount from `compose.yaml`.
 
 ## Common operations
 
